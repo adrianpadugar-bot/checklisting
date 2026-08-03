@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>End Trip Checklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+  :root{
+    --bg: #14181f;
+    --panel: #1e242e;
+    --panel-2: #262e3a;
+    --line: #333d4a;
+    --amber: #f5a623;
+    --amber-dim: #8a611a;
+    --ok: #4cc38a;
+    --bad: #e5484d;
+    --na: #6b7688;
+    --text: #eef1f5;
+    --muted: #92a0b3;
+    --mono: 'JetBrains Mono', monospace;
+    --disp: 'Oswald', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text); font-family:var(--body); overflow-x:hidden;}
+  body{
+    background-image:
+      repeating-linear-gradient(135deg, rgba(245,166,35,0.025) 0px, rgba(245,166,35,0.025) 2px, transparent 2px, transparent 14px);
+  }
+  .app{max-width:520px; margin:0 auto; min-height:100vh; padding-bottom:100px;}
+
+  /* HEADER / DASH CLUSTER */
+  .dash{
+    background: linear-gradient(180deg, #1a2028 0%, #12161c 100%);
+    border-bottom: 3px solid var(--amber);
+    padding: 18px 18px 16px;
+    position: sticky; top:0; z-index: 20;
+  }
+  .dash-top{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+  .dash-title{
+    font-family:var(--disp); font-weight:700; font-size:20px; letter-spacing:0.5px;
+    text-transform:uppercase; color:var(--text);
+  }
+  .dash-title span{color:var(--amber);}
+  .dash-sub{font-family:var(--mono); font-size:10.5px; color:var(--muted); letter-spacing:1px;}
+
+  .odometer{
+    margin-top:14px; background:#0d1016; border:1px solid var(--line); border-radius:8px;
+    padding:10px 14px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .odo-label{font-family:var(--mono); font-size:10px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase;}
+  .odo-digits{font-family:var(--mono); font-size:26px; font-weight:700; color:var(--amber); letter-spacing:1px; font-variant-numeric: tabular-nums;}
+  .odo-digits .slash{color:var(--muted); font-size:18px; margin:0 2px;}
+  .odo-bar{height:4px; background:var(--line); border-radius:2px; margin-top:10px; overflow:hidden;}
+  .odo-bar-fill{height:100%; background:var(--amber); width:0%; transition:width .25s ease;}
+
+  /* FORM META */
+  .meta{padding:16px 18px 4px; display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .meta .full{grid-column:1/-1;}
+  .field label{
+    display:block; font-family:var(--mono); font-size:10px; letter-spacing:1.2px; color:var(--muted);
+    text-transform:uppercase; margin-bottom:5px;
+  }
+  .field input, .field select{
+    width:100%; background:var(--panel); border:1px solid var(--line); color:var(--text);
+    padding:11px 10px; border-radius:6px; font-family:var(--body); font-size:14.5px; font-weight:500;
+  }
+  .field select{appearance:none; -webkit-appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2392a0b3' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>"); background-repeat:no-repeat; background-position:right 10px center; background-size:16px; padding-right:32px;}
+  .field input:focus, .field select:focus{outline:none; border-color:var(--amber);}
+
+  /* SECTION HEADERS */
+  .section{padding:18px 18px 4px;}
+  .section-head{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .section-head .bar{width:4px; height:16px; background:var(--amber); border-radius:2px;}
+  .section-head h2{font-family:var(--disp); font-size:14px; letter-spacing:1.5px; text-transform:uppercase; margin:0; color:var(--text);}
+  .section-head .count{margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--muted);}
+
+  /* CHECK ITEMS */
+  .item{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:12px 12px; margin-bottom:8px;
+  }
+  .item-top{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .item-name{font-size:14px; font-weight:600; color:var(--text);}
+  .status-group{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;}
+  .status-btn{
+    border:1px solid var(--line); background:var(--panel-2); color:var(--muted);
+    font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:0.5px;
+    padding:9px 4px; border-radius:6px; text-align:center; cursor:pointer; user-select:none;
+    transition: all .12s ease;
+  }
+  .status-btn.ok.active{background:rgba(76,195,138,0.15); border-color:var(--ok); color:var(--ok);}
+  .status-btn.bad.active{background:rgba(229,72,77,0.15); border-color:var(--bad); color:var(--bad);}
+  .status-btn.na.active{background:rgba(107,118,136,0.2); border-color:var(--na); color:#c3cbd6;}
+
+  .photo-unit{display:flex; flex-direction:column; align-items:center; gap:4px;}
+  .photo-angle-label{font-family:var(--mono); font-size:9px; letter-spacing:0.5px; color:var(--muted); text-transform:uppercase;}
+  .photo-row{margin-top:10px; display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap;}
+  .photo-required-tag{
+    font-family:var(--mono); font-size:10px; letter-spacing:0.5px; color:var(--bad);
+    background:rgba(229,72,77,0.12); border:1px solid rgba(229,72,77,0.4); border-radius:5px;
+    padding:3px 7px; margin-top:8px; display:inline-block;
+  }
+  .photo-required-tag.satisfied{color:var(--ok); background:rgba(76,195,138,0.12); border-color:rgba(76,195,138,0.4);}
+  .photo-add-btn{
+    width:64px; height:64px; border-radius:8px; border:1.5px dashed var(--line); background:var(--panel-2);
+    color:var(--muted); display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none;
+  }
+  .photo-add-btn.missing{border-color:var(--bad); color:var(--bad);}
+  .photo-add-btn svg{width:22px; height:22px;}
+  .photo-thumb{
+    position:relative; width:64px; height:64px; border-radius:8px; overflow:hidden; flex:none; border:1px solid var(--line);
+  }
+  .photo-thumb img{width:100%; height:100%; object-fit:cover; display:block;}
+  .photo-thumb .photo-remove{
+    position:absolute; top:2px; right:2px; width:18px; height:18px; border-radius:50%; background:rgba(10,12,16,0.8);
+    color:#fff; font-size:11px; display:flex; align-items:center; justify-content:center; cursor:pointer; border:none;
+  }
+  .brand-row{margin-top:10px;}
+  .reason-row{margin-top:10px;}
+  .reason-label{
+    display:block; font-family:var(--mono); font-size:10px; letter-spacing:1px; color:var(--bad);
+    text-transform:uppercase; margin-bottom:5px;
+  }
+  .reason-input{
+    width:100%; background:var(--panel-2); border:1px solid var(--bad); color:var(--text);
+    padding:9px 10px; border-radius:6px; font-family:var(--body); font-size:13px; min-height:56px; resize:vertical;
+  }
+  .reason-input:focus{outline:none; border-color:var(--bad); box-shadow:0 0 0 2px rgba(229,72,77,0.2);}
+  .reason-input::placeholder{color:var(--muted);}
+  select.reason-input{
+    min-height:auto; resize:none; cursor:pointer;
+    appearance:none; -webkit-appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e5484d' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat:no-repeat; background-position:right 10px center; background-size:14px; padding-right:30px;
+  }
+  .brand-row select{
+    width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding:9px 10px; border-radius:6px; font-family:var(--body); font-size:13.5px;
+    appearance:none; -webkit-appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2392a0b3' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat:no-repeat; background-position:right 10px center; background-size:14px; padding-right:30px;
+  }
+
+  /* TOOLS */
+  .tool-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .tool-item{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:12px; display:flex; align-items:center; gap:10px; cursor:pointer; user-select:none;
+  }
+  .tool-check{
+    width:20px; height:20px; border-radius:5px; border:2px solid var(--line); flex:none;
+    display:flex; align-items:center; justify-content:center; transition:all .12s ease;
+  }
+  .tool-item.checked .tool-check{background:var(--amber); border-color:var(--amber);}
+  .tool-check svg{width:12px; height:12px; opacity:0; transition:opacity .1s;}
+  .tool-item.checked .tool-check svg{opacity:1;}
+  .tool-label{font-size:13.5px; font-weight:500;}
+
+  /* NOTES */
+  textarea{
+    width:100%; background:var(--panel); border:1px solid var(--line); color:var(--text);
+    padding:11px; border-radius:8px; font-family:var(--body); font-size:13.5px; min-height:80px; resize:vertical;
+  }
+  textarea:focus{outline:none; border-color:var(--amber);}
+
+  /* ACTION BAR */
+  .action-bar{
+    position:fixed; bottom:0; left:0; right:0; background:#0d1016cc; backdrop-filter:blur(10px);
+    border-top:1px solid var(--line); padding:12px 18px; z-index:30;
+  }
+  .action-inner{max-width:520px; margin:0 auto; display:flex; gap:10px;}
+  .btn{
+    flex:1; padding:14px; border-radius:8px; border:none; font-family:var(--disp);
+    font-size:14px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; font-weight:600;
+  }
+  .btn-primary{background:var(--amber); color:#1a1408;}
+  .btn-primary:active{background:#dd9418;}
+  .btn-ghost{background:transparent; border:1px solid var(--line); color:var(--muted); flex:0 0 88px;}
+
+  .toast{
+    position:fixed; bottom:88px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ok); color:#08160f; font-weight:700; font-size:13px; padding:10px 18px;
+    border-radius:20px; opacity:0; transition:all .25s ease; z-index:40; pointer-events:none;
+    font-family:var(--body);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* HISTORY */
+  .history-list{display:flex; flex-direction:column; gap:8px;}
+  .history-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .history-meta{flex:1; min-width:0;}
+  .history-plate{font-family:var(--mono); font-weight:700; font-size:14px; color:var(--amber);}
+  .history-sub{font-size:11.5px; color:var(--muted); margin-top:2px;}
+  .history-badge{
+    font-family:var(--mono); font-size:11px; font-weight:700; padding:4px 8px; border-radius:5px; flex:none;
+  }
+  .history-badge.clean{background:rgba(76,195,138,0.15); color:var(--ok);}
+  .history-badge.flag{background:rgba(229,72,77,0.15); color:var(--bad);}
+  .history-del{background:none; border:none; color:var(--muted); font-size:18px; cursor:pointer; padding:4px 6px; flex:none;}
+  .roster-actions{display:flex; gap:2px; flex:none;}
+  .roster-edit{background:none; border:none; color:var(--muted); font-size:15px; cursor:pointer; padding:4px 6px; flex:none;}
+  .roster-edit:hover{color:var(--amber);}
+  .empty-state{
+    text-align:center; padding:30px 10px; color:var(--muted); font-size:13px; font-family:var(--body);
+  }
+
+  .notok-card{
+    background:rgba(229,72,77,0.08); border:1px solid rgba(229,72,77,0.35); border-radius:8px;
+    padding:12px; margin-bottom:8px;
+  }
+  .notok-top{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .notok-name{font-weight:700; font-size:13.5px; color:var(--text);}
+  .notok-flag{
+    font-family:var(--mono); font-size:10px; font-weight:700; color:var(--bad);
+    background:rgba(229,72,77,0.18); padding:3px 8px; border-radius:5px; letter-spacing:0.5px;
+  }
+  .notok-brand{font-size:11.5px; color:var(--muted); margin-top:3px;}
+  .notok-reason{font-size:12.5px; color:var(--text); margin-top:5px; font-style:italic; line-height:1.4;}
+  .notok-reason.missing{color:var(--bad); font-style:normal;}
+  .notok-photos{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+  .notok-photos img{width:52px; height:52px; object-fit:cover; border-radius:6px; border:1px solid var(--line);}
+  .notok-clean{
+    text-align:center; padding:22px 10px; color:var(--ok); font-size:13px; font-weight:600;
+    background:rgba(76,195,138,0.08); border:1px solid rgba(76,195,138,0.3); border-radius:8px;
+  }
+
+  .tab-row{display:flex; gap:0; margin:0 18px 6px; border-radius:8px; overflow:hidden; border:1px solid var(--line);}
+  .tab{flex:1; text-align:center; padding:10px; font-family:var(--disp); font-size:12.5px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); cursor:pointer; background:var(--panel);}
+  .tab.active{background:var(--amber); color:#1a1408;}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .detail-overlay{
+    position:fixed; inset:0; background:rgba(10,12,16,0.92); z-index:50; display:none;
+    padding:20px 18px; overflow-y:auto;
+  }
+  .detail-overlay.show{display:block;}
+  .detail-close{
+    position:absolute; top:16px; right:18px; background:var(--panel); border:1px solid var(--line);
+    color:var(--text); width:34px; height:34px; border-radius:50%; font-size:18px; cursor:pointer;
+  }
+  .detail-box{max-width:480px; margin:40px auto 0;}
+  .detail-box h3{font-family:var(--disp); text-transform:uppercase; letter-spacing:1px; color:var(--amber); font-size:16px;}
+  .detail-line{display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--line); font-size:13px;}
+  .detail-line .k{color:var(--muted);}
+  .detail-status{font-family:var(--mono); font-weight:700; font-size:11px;}
+  .detail-status.OK{color:var(--ok);}
+  .detail-status.BAD{color:var(--bad);}
+  .detail-status.NA{color:var(--na);}
+
+  /* LOGIN */
+  .login-overlay{
+    position:fixed; inset:0; background:var(--bg); z-index:100;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+    background-image: repeating-linear-gradient(135deg, rgba(245,166,35,0.025) 0px, rgba(245,166,35,0.025) 2px, transparent 2px, transparent 14px);
+  }
+  .login-box{max-width:340px; width:100%; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:30px 24px; text-align:center;}
+  .login-title{font-family:var(--disp); font-weight:700; font-size:22px; letter-spacing:0.5px; text-transform:uppercase; color:var(--text);}
+  .login-title span{color:var(--amber);}
+  .login-sub{font-family:var(--mono); font-size:10.5px; color:var(--muted); letter-spacing:1px; margin-top:8px;}
+  .login-box .field{margin-top:18px; text-align:left;}
+  .login-box .btn{width:100%; margin-top:10px;}
+  .login-error{color:var(--bad); font-size:12px; margin-top:8px; display:none;}
+  .role-indicator{cursor:pointer; text-decoration:underline; text-underline-offset:2px;}
+
+  /* QR SCAN */
+  .qr-scan-row{display:flex; gap:8px;}
+  .qr-scan-row input{flex:1;}
+  .qr-scan-btn{
+    flex:0 0 auto; background:var(--amber); color:#1a1408; border:none; border-radius:6px;
+    padding:0 14px; font-family:var(--disp); font-size:12px; font-weight:600; letter-spacing:0.5px;
+    text-transform:uppercase; cursor:pointer; display:flex; align-items:center; gap:6px;
+  }
+  .qr-scan-btn svg{width:16px; height:16px;}
+  .qr-overlay{
+    position:fixed; inset:0; background:rgba(10,12,16,0.95); z-index:110;
+    display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  .qr-overlay.show{display:flex;}
+  .qr-box{max-width:380px; width:100%; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; text-align:center; position:relative;}
+  .qr-video-wrap{position:relative; margin-top:14px; border-radius:8px; overflow:hidden; background:#000;}
+  .qr-video-wrap video{width:100%; display:block;}
+  .qr-reticle{
+    position:absolute; inset:15%; border:2px solid var(--amber); border-radius:10px; pointer-events:none;
+    box-shadow:0 0 0 999px rgba(0,0,0,0.35);
+  }
+  .qr-status{font-size:12px; color:var(--muted); margin-top:12px; min-height:16px;}
+  .qr-manual-toggle{background:none; border:none; color:var(--amber); font-family:var(--mono); font-size:11px; text-decoration:underline; cursor:pointer; margin-top:14px;}
+</style>
+</head>
+<body>
+
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <div class="login-title">END TRIP <span>CHECKLIST</span></div>
+    <div class="login-sub">Select how you'd like to log in</div>
+
+    <div id="loginChoice">
+      <button class="btn btn-primary" id="loginDriverBtn">Log In</button>
+      <button class="btn btn-ghost" id="loginAdminBtn" style="flex:none;">Admin Log In</button>
+    </div>
+
+    <div id="loginAdminForm" style="display:none;">
+      <div class="field">
+        <label>Admin Password</label>
+        <input type="password" id="adminPasswordInput" placeholder="Enter password">
+      </div>
+      <div class="login-error" id="loginError">Incorrect password</div>
+      <button class="btn btn-primary" id="adminSubmitBtn">Log In as Admin</button>
+      <button class="btn btn-ghost" id="adminBackBtn" style="flex:none;">Back</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+  <div class="dash">
+    <div class="dash-top">
+      <div class="dash-title">END TRIP <span>CHECKLIST</span></div>
+      <div style="text-align:right;">
+        <div class="dash-sub" id="clock"></div>
+        <div class="dash-sub role-indicator" id="roleIndicator" style="margin-top:2px;"></div>
+      </div>
+    </div>
+    <div class="odometer">
+      <div>
+        <div class="odo-label">Items Cleared</div>
+        <div class="odo-digits"><span id="odoCurrent">00</span><span class="slash">/</span><span id="odoTotal">18</span></div>
+      </div>
+      <div style="text-align:right;">
+        <div class="odo-label">Flagged</div>
+        <div class="odo-digits" style="color:var(--bad); font-size:20px;" id="odoFlagged">00</div>
+      </div>
+    </div>
+    <div class="odo-bar"><div class="odo-bar-fill" id="odoBar"></div></div>
+  </div>
+
+  <div class="tab-row">
+    <div class="tab active" data-tab="checklist">Checklist</div>
+    <div class="tab" data-tab="roster">Roster</div>
+    <div class="tab" data-tab="history">History</div>
+  </div>
+
+  <!-- ===================== CHECKLIST VIEW ===================== -->
+  <div class="view active" id="view-checklist">
+
+    <div class="meta">
+      <div class="field full">
+        <label>Inspected By</label>
+        <div class="qr-scan-row">
+          <input type="text" id="inspectedBy" placeholder="Scan QR code">
+          <button type="button" class="qr-scan-btn" id="scanQRBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M17 20h3v-3"/></svg>
+            Scan
+          </button>
+        </div>
+      </div>
+      <div class="field full">
+        <label>Parking Location</label>
+        <select id="parking">
+          <option value="">Select parking</option>
+          <option>SOC 8</option>
+          <option>SOC 5 EP</option>
+          <option>SOC 11</option>
+          <option>SOC 6</option>
+          <option>SOC 6 EP</option>
+          <option>FM</option>
+          <option>BOCAUE</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>Truck Plate No.</label>
+        <select id="plate" disabled>
+          <option value="">Select parking location first</option>
+        </select>
+        <input type="text" id="plateOther" placeholder="Enter plate number" style="display:none; margin-top:8px;">
+      </div>
+      <div class="field">
+        <label>Driver Name</label>
+        <input type="text" id="driver" placeholder="Full name">
+      </div>
+      <div class="field">
+        <label>Agency</label>
+        <select id="agency">
+          <option value="">Select agency</option>
+        </select>
+        <input type="text" id="agencyOther" placeholder="Enter agency name" style="display:none; margin-top:8px;">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <div class="bar"></div>
+        <h2>Vehicle Inspection</h2>
+        <div class="count" id="inspCount">0/18</div>
+      </div>
+      <div id="inspectionList"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <div class="bar"></div>
+        <h2>Tools On Board</h2>
+        <div class="count" id="toolCount">0/7</div>
+      </div>
+      <div class="tool-grid" id="toolList"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <div class="bar"></div>
+        <h2>Remarks / Findings</h2>
+      </div>
+      <textarea id="remarks" placeholder="Note any damages, missing items, or issues found..."></textarea>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <div class="bar" style="background:var(--bad);"></div>
+        <h2 style="color:var(--bad);">Not OK Summary</h2>
+        <div class="count" id="notOkCount">0 items</div>
+      </div>
+      <button id="emailIssueBtn" class="btn" style="display:none; width:100%; background:var(--bad); color:#fff; margin-bottom:10px;">✉ Email Issue Report to Adrian</button>
+      <div id="notOkSummary"></div>
+    </div>
+
+  </div>
+
+  <!-- ===================== ROSTER VIEW ===================== -->
+  <div class="view" id="view-roster">
+
+    <div class="section" style="padding-top:16px;">
+      <div class="section-head">
+        <div class="bar"></div>
+        <h2 id="rosterFormTitle">Add Truck</h2>
+      </div>
+      <div class="meta" style="padding:0; margin-bottom:10px;">
+        <div class="field full">
+          <label>Truck Plate No.</label>
+          <input type="text" id="rosterPlateInput" placeholder="e.g. ABC 1234" autocapitalize="characters">
+        </div>
+        <div class="field full">
+          <label>Parking Location</label>
+          <select id="rosterParkingInput">
+            <option value="">Select parking</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="rosterSaveBtn" class="btn btn-primary" style="flex:1;">Add To Roster</button>
+        <button id="rosterCancelBtn" class="btn btn-ghost" style="display:none;">Cancel</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <div class="bar"></div>
+        <h2>Truck Bulk Upload</h2>
+      </div>
+      <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px; line-height:1.5;">
+        One truck per line: <span style="color:var(--text); font-family:var(--mono);">PLATE, PARKING LOCATION</span><br>
+        Existing plates get updated; new plates get added.
+      </div>
+      <textarea id="rosterBulkInput" style="min-height:100px;" placeholder="ABC 1234, SOC 8&#10;XYZ 5678, BOCAUE"></textarea>
+      <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+        <label class="btn btn-ghost" style="flex:0 0 auto; text-align:center; cursor:pointer;">
+          Choose File
+          <input type="file" id="rosterFileInput" accept=".csv,.txt" style="display:none;">
+        </label>
+        <button id="rosterImportBtn" class="btn btn-primary" style="flex:1;">Import</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <div class="bar"></div>
+        <h2>Truck Roster</h2>
+        <div class="count" id="rosterCount">0 trucks</div>
+      </div>
+      <div class="history-list" id="rosterList"></div>
+    </div>
+
+    <div class="section" style="border-top:1px solid var(--line); padding-top:22px; margin-top:8px;">
+      <div class="section-head">
+        <div class="bar" style="background:var(--amber);"></div>
+        <h2 id="agencyFormTitle">Add Agency</h2>
+      </div>
+      <div class="meta" style="padding:0; margin-bottom:10px;">
+        <div class="field full">
+          <label>Agency Name</label>
+          <input type="text" id="agencyRosterInput" placeholder="e.g. ABC Logistics">
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="agencyRosterSaveBtn" class="btn btn-primary" style="flex:1;">Add Agency</button>
+        <button id="agencyRosterCancelBtn" class="btn btn-ghost" style="display:none;">Cancel</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <div class="bar"></div>
+        <h2>Agency Bulk Upload</h2>
+      </div>
+      <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px; line-height:1.5;">
+        One agency per line.
+      </div>
+      <textarea id="agencyBulkInput" style="min-height:80px;" placeholder="ABC Logistics&#10;XYZ Freight"></textarea>
+      <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+        <label class="btn btn-ghost" style="flex:0 0 auto; text-align:center; cursor:pointer;">
+          Choose File
+          <input type="file" id="agencyFileInput" accept=".csv,.txt" style="display:none;">
+        </label>
+        <button id="agencyImportBtn" class="btn btn-primary" style="flex:1;">Import</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <div class="bar"></div>
+        <h2>Agency Roster</h2>
+        <div class="count" id="agencyCount">0 agencies</div>
+      </div>
+      <div class="history-list" id="agencyList"></div>
+    </div>
+
+  </div>
+
+  <!-- ===================== HISTORY VIEW ===================== -->
+  <div class="view" id="view-history">
+    <div class="section" style="padding-top:16px;">
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="action-bar">
+  <div class="action-inner">
+    <button class="btn btn-ghost" id="resetBtn">Reset</button>
+    <button class="btn btn-primary" id="saveBtn">Save &amp; Submit</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">Checklist saved</div>
+
+<div class="detail-overlay" id="detailOverlay">
+  <button class="detail-close" id="detailClose">✕</button>
+  <div class="detail-box" id="detailBox"></div>
+</div>
+
+<div class="qr-overlay" id="qrOverlay">
+  <div class="qr-box">
+    <button class="detail-close" id="qrCloseBtn">✕</button>
+    <div class="login-title" style="font-size:16px;">SCAN QR CODE</div>
+    <div class="login-sub">Point the camera at the inspector's QR code</div>
+    <div class="qr-video-wrap">
+      <video id="qrVideo" playsinline muted autoplay></video>
+      <div class="qr-reticle"></div>
+    </div>
+    <div class="qr-status" id="qrStatus">Requesting camera access…</div>
+    <button type="button" class="qr-manual-toggle" id="qrManualToggle">Type name instead</button>
+  </div>
+</div>
+<canvas id="qrCanvas" style="display:none;"></canvas>
+
+<script>
+(function(){
+
+  // =========================================================
+  // EMAILJS CONFIG — fill these 3 in from your EmailJS dashboard
+  // (Account > API Keys, and Email Services / Email Templates)
+  // Until all 3 are filled in, the app falls back to opening a
+  // mailto draft instead of sending automatically.
+  // =========================================================
+  var EMAILJS_PUBLIC_KEY  = 'YOUR_EMAILJS_PUBLIC_KEY';
+  var EMAILJS_SERVICE_ID  = 'YOUR_EMAILJS_SERVICE_ID';
+  var EMAILJS_TEMPLATE_ID = 'YOUR_EMAILJS_TEMPLATE_ID';
+
+  function emailjsConfigured(){
+    return EMAILJS_PUBLIC_KEY.indexOf('YOUR_') !== 0 &&
+           EMAILJS_SERVICE_ID.indexOf('YOUR_') !== 0 &&
+           EMAILJS_TEMPLATE_ID.indexOf('YOUR_') !== 0;
+  }
+
+  if(window.emailjs && emailjsConfigured()){
+    try{ emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); }
+    catch(e){ console.error('EmailJS init failed', e); }
+  }
+
+  // ---- Storage abstraction ----
+  // window.storage only exists when this page is rendered as a Claude artifact.
+  // If it's missing (e.g. the HTML file was opened directly in a browser, or
+  // the host doesn't expose it), fall back to an in-memory store so the app
+  // still works — entries just won't persist past this browser tab/session.
+  var usingFallbackStorage = false;
+
+  var storageAPI = (function(){
+    if(window.storage && typeof window.storage.get === 'function'){
+      return window.storage;
+    }
+    usingFallbackStorage = true;
+    var mem = {};
+    function keyFor(key, shared){ return (shared ? 'shared:' : 'p:') + key; }
+    return {
+      get: async function(key, shared){
+        var k = keyFor(key, shared);
+        if(!(k in mem)) throw new Error('key not found: ' + key);
+        return {key: key, value: mem[k], shared: !!shared};
+      },
+      set: async function(key, value, shared){
+        mem[keyFor(key, shared)] = value;
+        return {key: key, value: value, shared: !!shared};
+      },
+      delete: async function(key, shared){
+        delete mem[keyFor(key, shared)];
+        return {key: key, deleted: true, shared: !!shared};
+      },
+      list: async function(prefix, shared){
+        prefix = prefix || '';
+        var wantShared = !!shared;
+        var keys = Object.keys(mem).filter(function(k){
+          var isShared = k.indexOf('shared:') === 0;
+          var rawKey = k.slice(k.indexOf(':') + 1);
+          return isShared === wantShared && rawKey.indexOf(prefix) === 0;
+        }).map(function(k){ return k.slice(k.indexOf(':') + 1); });
+        return {keys: keys, prefix: prefix, shared: wantShared};
+      }
+    };
+  })();
+
+  var INSPECTION_ITEMS = [
+    "ELECTRICALS","ENGINE","FUEL GAUGE","AIRCON","BODY DAMAGES","BRAKE SYSTEM",
+    "TRANSMISSION","DASHBOARD INDICATOR LIGHT","TIRES","BATTERY","LEAKAGES",
+    "SPARE TIRE","CAR CHARGER","DASHCAM","FIRE EXTINGUISER","LASHING BELTS (10W)",
+    "DIESEL TANK CAP","STICKERS"
+  ];
+
+  var TOOLS = ["Tie Wrench","Jack","Solid Bar","EWD","Pipe","Extension","Tire Chock/Kalso"];
+
+  var PARKING_LOCATIONS = ["SOC 8","SOC 5 EP","SOC 11","SOC 6","SOC 6 EP","FM","BOCAUE"];
+
+  var TIRE_BRANDS = ["Gajah Tunggal","Yokohama","Giti","GT Radial","Good Year","Triangle","Double Star","Bridgestone","Chao Yang"];
+  var BATTERY_BRANDS = ["Motolite","Chloride","Amaron","Century","Tuflong"];
+
+  // For these items, NOT OK reason is chosen from a fixed dropdown instead of free text.
+  var REASON_OPTIONS = {
+    "BODY DAMAGES": ["Damaged - Accident","Damaged - Non-Accident"],
+    "TIRES": ["Worn Out","Replaced by other Brand"],
+    "BATTERY": ["Low Battery","Damaged","Replaced by other Brand"],
+    "SPARE TIRE": ["Missing","Replaced (Tires and Mags)"],
+    "DIESEL TANK CAP": ["Missing","Damaged"]
+  };
+
+  // These items always require a photo, even when marked OK.
+  var ALWAYS_PHOTO_ITEMS = ["BODY DAMAGES","BATTERY","TIRES","SPARE TIRE","DIESEL TANK CAP"];
+
+  // Body Damages needs 4 separate angle shots instead of one photo.
+  var BODY_DAMAGE_ANGLES = ["FRONT","LEFT","RIGHT","BACK"];
+
+  // If any of these are marked NOT OK, an issue report email must go out.
+  var CRITICAL_EMAIL_ITEMS = ["BODY DAMAGES","TIRES","BATTERY","SPARE TIRE","DIESEL TANK CAP"];
+  var ISSUE_EMAIL_TO = "adrian.padugar@spxexpress.com";
+
+  function pad2(n){ return String(n).padStart(2,'0'); }
+
+  function formatSubjectDate(d){
+    return pad2(d.getMonth()+1) + '/' + pad2(d.getDate()) + '/' + d.getFullYear();
+  }
+  function formatSubjectTime(d){
+    var h = d.getHours();
+    var ampm = h >= 12 ? 'PM' : 'AM';
+    var h12 = h % 12; if(h12 === 0) h12 = 12;
+    return pad2(h12) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) + ' ' + ampm;
+  }
+
+  // Builds the mailto subject/body from live or saved form data.
+  function buildIssueEmailPayload(plate, inspectedBy, driver, parking, inspection, remarks, when){
+    var flagged = CRITICAL_EMAIL_ITEMS.filter(function(n){
+      return inspection[n] && inspection[n].status === 'BAD';
+    });
+    if(!flagged.length) return null;
+
+    var issuesText = flagged.map(function(name){
+      var it = inspection[name];
+      var brandTxt = it.brand ? ' (' + it.brand + ')' : '';
+      var reasonTxt = (it.reason && it.reason.trim()) ? ' — ' + it.reason.trim() : ' — no reason entered';
+      return name + brandTxt + reasonTxt;
+    }).join('\n  ');
+
+    var subject = 'ISSUE PLATE # ' + (plate || 'UNKNOWN') + ' ' + formatSubjectDate(when) + ' ' + formatSubjectTime(when);
+    var body =
+      'Plate #: ' + (plate || '') + '\n' +
+      'Inspected By: ' + (inspectedBy || '') + '\n' +
+      'Driver Name: ' + (driver || '') + '\n' +
+      'Parking: ' + (parking || '') + '\n' +
+      'Flagged Issue:\n  ' + issuesText + '\n\n' +
+      (remarks ? ('Remarks: ' + remarks + '\n\n') : '') +
+      'Note: geo-tagged photos for these items are saved in the checklist app — open the entry in History to view them.';
+
+    return {
+      subject: subject,
+      body: body,
+      flagged: flagged,
+      plate: plate || '',
+      driver: driver || '',
+      parking: parking || '',
+      issuesText: issuesText,
+      remarks: remarks || ''
+    };
+  }
+
+  function openMailtoFallback(payload){
+    var url = 'mailto:' + ISSUE_EMAIL_TO +
+      '?subject=' + encodeURIComponent(payload.subject) +
+      '&body=' + encodeURIComponent(payload.body);
+    window.open(url, '_blank');
+  }
+
+  // Sends the issue report. Uses EmailJS for true automatic sending when
+  // configured; otherwise (or on failure) falls back to a mailto draft so
+  // the report always gets out one way or another.
+  async function sendIssueEmail(payload){
+    if(!payload) return {sent:false, skipped:true};
+
+    if(window.emailjs && emailjsConfigured()){
+      try{
+        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          to_email: ISSUE_EMAIL_TO,
+          subject: payload.subject,
+          message: payload.body,
+          plate: payload.plate,
+          driver: payload.driver,
+          parking: payload.parking,
+          flagged_issues: payload.issuesText,
+          remarks: payload.remarks
+        });
+        return {sent:true, mode:'auto'};
+      }catch(e){
+        console.error('EmailJS send failed', e);
+        openMailtoFallback(payload);
+        return {sent:false, mode:'mailto-fallback', error:e};
+      }
+    }
+
+    openMailtoFallback(payload);
+    return {sent:false, mode:'mailto-fallback', notConfigured:true};
+  }
+
+  var state = {
+    inspection: {},   // name -> {status: 'OK'|'BAD'|'NA', brand: optional, photos: {key: dataURL}}
+    tools: {}         // name -> bool
+  };
+
+  var checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="#1a1408" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  var cameraIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+
+  function requiredPhotoKeys(name, status){
+    if(name === 'BODY DAMAGES'){
+      return (status === 'OK' || status === 'BAD') ? BODY_DAMAGE_ANGLES.slice() : [];
+    }
+    if(status === 'BAD') return ['PHOTO'];
+    if(ALWAYS_PHOTO_ITEMS.indexOf(name) !== -1 && status === 'OK') return ['PHOTO'];
+    return [];
+  }
+
+  // ---- Geolocation + reverse geocoding ----
+  function getGeoStamp(){
+    return new Promise(function(resolve){
+      if(!navigator.geolocation){ resolve(null); return; }
+      navigator.geolocation.getCurrentPosition(async function(pos){
+        var lat = pos.coords.latitude.toFixed(6);
+        var lon = pos.coords.longitude.toFixed(6);
+        var address = '';
+        try{
+          var res = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+lat+'&lon='+lon+'&zoom=18&addressdetails=1');
+          var data = await res.json();
+          address = (data && data.display_name) ? data.display_name : '';
+        }catch(e){ /* offline or blocked - lat/long stamp still applies */ }
+        resolve({lat: lat, lon: lon, address: address});
+      }, function(){
+        resolve(null);
+      }, {enableHighAccuracy:true, timeout:8000, maximumAge:60000});
+    });
+  }
+
+  function wrapTextLine(ctx, text, maxWidth){
+    var words = text.split(' ');
+    var lines = [];
+    var current = '';
+    words.forEach(function(word){
+      var test = current ? current + ' ' + word : word;
+      if(ctx.measureText(test).width > maxWidth && current){
+        lines.push(current);
+        current = word;
+      } else {
+        current = test;
+      }
+    });
+    if(current) lines.push(current);
+    return lines;
+  }
+
+  function drawGeoStamp(ctx, w, h, geo, manualAddress){
+    var now = new Date();
+    var dateStr = now.toLocaleString('en-US', {month:'short', day:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+    var fontSize = Math.max(12, Math.round(w * 0.032));
+    ctx.font = fontSize + 'px monospace';
+
+    var lines = [];
+    if(geo){
+      lines.push('LAT ' + geo.lat + '   LONG ' + geo.lon);
+      var addr = geo.address || manualAddress;
+      if(addr) lines = lines.concat(wrapTextLine(ctx, addr, w - 26));
+    } else if(manualAddress){
+      lines.push('LOCATION UNAVAILABLE (GPS)');
+      lines = lines.concat(wrapTextLine(ctx, manualAddress, w - 26));
+    } else {
+      lines.push('LOCATION UNAVAILABLE');
+    }
+    lines.push(dateStr);
+
+    var lineHeight = Math.round(fontSize * 1.4);
+    var boxHeight = lines.length * lineHeight + 16;
+
+    ctx.fillStyle = 'rgba(10,12,16,0.68)';
+    ctx.fillRect(0, h - boxHeight, w, boxHeight);
+    ctx.fillStyle = '#f5a623';
+    ctx.fillRect(0, h - boxHeight, 5, boxHeight);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textBaseline = 'top';
+    lines.forEach(function(line, i){
+      ctx.fillText(line, 15, h - boxHeight + 8 + i * lineHeight);
+    });
+  }
+
+  function captureGeoPhoto(file, maxW, quality, manualAddress){
+    return new Promise(function(resolve, reject){
+      try{
+        var geoPromise = getGeoStamp();
+        var reader = new FileReader();
+        reader.onload = function(e){
+          var img = new Image();
+          img.onload = async function(){
+            var scale = Math.min(1, maxW / img.width);
+            var w = Math.round(img.width * scale);
+            var h = Math.round(img.height * scale);
+            var canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            var geo = await geoPromise;
+            drawGeoStamp(ctx, w, h, geo, manualAddress);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      }catch(err){ reject(err); }
+    });
+  }
+
+  function buildInspectionList(){
+    var container = document.getElementById('inspectionList');
+    container.innerHTML = '';
+    INSPECTION_ITEMS.forEach(function(name){
+      state.inspection[name] = state.inspection[name] || {status:null, brand:'', photos:{}, reason:''};
+      var item = document.createElement('div');
+      item.className = 'item';
+
+      var needsBrand = (name === 'TIRES' || name === 'BATTERY');
+      var brandOptions = name === 'TIRES' ? TIRE_BRANDS : (name === 'BATTERY' ? BATTERY_BRANDS : []);
+      var alwaysPhoto = ALWAYS_PHOTO_ITEMS.indexOf(name) !== -1;
+      var hint = name === 'BODY DAMAGES' ? '(4 photos: front, left, right, back)' : (alwaysPhoto ? '(photo required)' : '');
+
+      item.innerHTML =
+        '<div class="item-top"><div class="item-name">'+name+(hint ? ' <span style="color:var(--muted); font-weight:400; font-size:10px;">'+hint+'</span>' : '')+'</div></div>'+
+        '<div class="status-group">'+
+          '<div class="status-btn ok" data-status="OK">OK</div>'+
+          '<div class="status-btn bad" data-status="BAD">NOT OK</div>'+
+          '<div class="status-btn na" data-status="NA">N/A</div>'+
+        '</div>'+
+        (needsBrand ? '<div class="brand-row"><select data-brand="1"><option value="">Select brand</option>'+
+          brandOptions.map(function(b){return '<option value="'+b+'">'+b+'</option>';}).join('')+
+          '</select></div>' : '') +
+        '<div class="reason-slot"></div>'+
+        '<div class="photo-slot"></div>';
+
+      var btns = item.querySelectorAll('.status-btn');
+      btns.forEach(function(btn){
+        btn.addEventListener('click', function(){
+          state.inspection[name].status = btn.getAttribute('data-status');
+          btns.forEach(function(b){b.classList.remove('active');});
+          btn.classList.add('active');
+          renderReasonSlot(name, item);
+          renderPhotoSlot(name, item);
+          updateOdometer();
+        });
+      });
+
+      if(needsBrand){
+        var sel = item.querySelector('select[data-brand]');
+        sel.addEventListener('change', function(){
+          state.inspection[name].brand = sel.value;
+        });
+      }
+
+      container.appendChild(item);
+      renderReasonSlot(name, item);
+      renderPhotoSlot(name, item);
+    });
+  }
+
+  function renderReasonSlot(name, itemEl){
+    var slot = itemEl.querySelector('.reason-slot');
+    var data = state.inspection[name];
+
+    if(data.status !== 'BAD'){
+      slot.innerHTML = '';
+      return;
+    }
+
+    var options = REASON_OPTIONS[name];
+
+    if(options){
+      slot.innerHTML =
+        '<div class="reason-row">'+
+          '<label class="reason-label">Reason <span style="color:var(--bad);">*</span></label>'+
+          '<select class="reason-input">'+
+            '<option value="">Select reason</option>'+
+            options.map(function(o){
+              return '<option value="'+escapeHtml(o)+'"'+(data.reason===o?' selected':'')+'>'+escapeHtml(o)+'</option>';
+            }).join('')+
+          '</select>'+
+        '</div>';
+
+      var sel = slot.querySelector('.reason-input');
+      sel.addEventListener('change', function(){
+        data.reason = sel.value;
+        renderNotOkSummary();
+      });
+      return;
+    }
+
+    slot.innerHTML =
+      '<div class="reason-row">'+
+        '<label class="reason-label">Reason <span style="color:var(--bad);">*</span></label>'+
+        '<textarea class="reason-input" placeholder="What\'s wrong with '+name.toLowerCase()+'?">'+escapeHtml(data.reason||'')+'</textarea>'+
+      '</div>';
+
+    var input = slot.querySelector('.reason-input');
+    input.addEventListener('input', function(){
+      data.reason = input.value;
+      renderNotOkSummary();
+    });
+  }
+
+  function renderPhotoSlot(name, itemEl){
+    var slot = itemEl.querySelector('.photo-slot');
+    var data = state.inspection[name];
+    var required = requiredPhotoKeys(name, data.status);
+    var existingKeys = Object.keys(data.photos || {});
+
+    if(!required.length && !existingKeys.length){
+      slot.innerHTML = '';
+      return;
+    }
+
+    var keys = required.length ? required : existingKeys;
+    var multi = keys.length > 1;
+    var allSatisfied = keys.every(function(k){ return !!data.photos[k]; });
+
+    var html = '<div class="photo-row">';
+    keys.forEach(function(key){
+      var photo = data.photos[key];
+      html += '<div class="photo-unit">';
+      if(photo){
+        html += '<div class="photo-thumb"><img src="'+photo+'"><button class="photo-remove" data-remove="'+key+'">✕</button></div>';
+      } else {
+        html += '<div class="photo-add-btn missing" data-add="'+key+'">'+cameraIcon+'</div>';
+      }
+      if(multi) html += '<div class="photo-angle-label">'+key+'</div>';
+      html += '</div>';
+    });
+    html += '<span class="photo-required-tag'+(allSatisfied?' satisfied':'')+'" style="align-self:center;">'+(allSatisfied ? 'PHOTOS ADDED' : 'PHOTO REQUIRED')+'</span>';
+    html += '</div>';
+    slot.innerHTML = html;
+
+    slot.querySelectorAll('[data-add]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var key = btn.getAttribute('data-add');
+        var input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.capture = 'environment';
+        input.addEventListener('change', async function(){
+          if(!input.files || !input.files[0]) return;
+          btn.innerHTML = '<span style="font-size:9px; font-family:var(--mono);">LOCATING…</span>';
+          try{
+            var dataUrl = await captureGeoPhoto(input.files[0], 760, 0.55, null);
+            data.photos[key] = dataUrl;
+            renderPhotoSlot(name, itemEl);
+            updateOdometer();
+          }catch(e){
+            console.error(e);
+            btn.innerHTML = cameraIcon;
+            showToast('Could not process photo, try again');
+          }
+        });
+        input.click();
+      });
+    });
+
+    slot.querySelectorAll('[data-remove]').forEach(function(btn){
+      btn.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        var key = btn.getAttribute('data-remove');
+        delete data.photos[key];
+        renderPhotoSlot(name, itemEl);
+        updateOdometer();
+      });
+    });
+  }
+
+  function renderNotOkSummary(){
+    var wrap = document.getElementById('notOkSummary');
+    var countEl = document.getElementById('notOkCount');
+    var emailBtn = document.getElementById('emailIssueBtn');
+    var flagged = INSPECTION_ITEMS.filter(function(n){ return state.inspection[n].status === 'BAD'; });
+    var missingTools = TOOLS.filter(function(n){ return !state.tools[n]; });
+    var totalCount = flagged.length + missingTools.length;
+
+    countEl.textContent = totalCount + ' item' + (totalCount === 1 ? '' : 's');
+
+    var criticalFlagged = flagged.filter(function(n){ return CRITICAL_EMAIL_ITEMS.indexOf(n) !== -1; });
+    emailBtn.style.display = criticalFlagged.length ? 'block' : 'none';
+
+    if(!totalCount){
+      wrap.innerHTML = '<div class="notok-clean">No issues flagged — all clear</div>';
+      return;
+    }
+
+    var inspectionHtml = flagged.map(function(name){
+      var it = state.inspection[name];
+      var isCritical = CRITICAL_EMAIL_ITEMS.indexOf(name) !== -1;
+      var photoKeys = Object.keys(it.photos || {});
+      var brandTxt = it.brand ? '<div class="notok-brand">Brand: ' + it.brand + '</div>' : '';
+      var reasonTxt = (it.reason && it.reason.trim())
+        ? '<div class="notok-reason">"' + escapeHtml(it.reason.trim()) + '"</div>'
+        : '<div class="notok-reason missing">No reason entered yet</div>';
+      var photosHtml = photoKeys.length
+        ? '<div class="notok-photos">' + photoKeys.map(function(k){ return '<img src="' + it.photos[k] + '">'; }).join('') + '</div>'
+        : '<div class="notok-brand" style="color:var(--bad);">No photo attached yet</div>';
+      var flagLabel = isCritical ? 'NOT OK · EMAIL' : 'NOT OK';
+      return '<div class="notok-card">'+
+          '<div class="notok-top"><div class="notok-name">'+name+'</div><div class="notok-flag">'+flagLabel+'</div></div>'+
+          brandTxt + reasonTxt + photosHtml +
+        '</div>';
+    }).join('');
+
+    var toolsHtml = missingTools.map(function(name){
+      return '<div class="notok-card">'+
+          '<div class="notok-top"><div class="notok-name">'+name+'</div><div class="notok-flag">MISSING</div></div>'+
+          '<div class="notok-reason missing">Not present on truck</div>'+
+        '</div>';
+    }).join('');
+
+    wrap.innerHTML = inspectionHtml + toolsHtml;
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function buildToolsList(){
+    var container = document.getElementById('toolList');
+    container.innerHTML = '';
+    TOOLS.forEach(function(name){
+      state.tools[name] = state.tools[name] || false;
+      var el = document.createElement('div');
+      el.className = 'tool-item';
+      el.innerHTML = '<div class="tool-check">'+checkIcon+'</div><div class="tool-label">'+name+'</div>';
+      el.addEventListener('click', function(){
+        state.tools[name] = !state.tools[name];
+        el.classList.toggle('checked', state.tools[name]);
+        updateOdometer();
+      });
+      container.appendChild(el);
+    });
+  }
+
+  function updateOdometer(){
+    var total = INSPECTION_ITEMS.length;
+    var cleared = 0, flagged = 0;
+    INSPECTION_ITEMS.forEach(function(name){
+      var s = state.inspection[name].status;
+      if(s) cleared++;
+      if(s === 'BAD') flagged++;
+    });
+    document.getElementById('odoCurrent').textContent = String(cleared).padStart(2,'0');
+    document.getElementById('odoTotal').textContent = total;
+    document.getElementById('odoFlagged').textContent = String(flagged).padStart(2,'0');
+    document.getElementById('odoBar').style.width = Math.round((cleared/total)*100) + '%';
+    document.getElementById('inspCount').textContent = cleared + '/' + total;
+
+    var toolsChecked = Object.values(state.tools).filter(Boolean).length;
+    document.getElementById('toolCount').textContent = toolsChecked + '/' + TOOLS.length;
+
+    renderNotOkSummary();
+  }
+
+  function tick(){
+    var now = new Date();
+    var opts = {month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit'};
+    document.getElementById('clock').textContent = now.toLocaleString('en-US', opts).toUpperCase();
+  }
+  tick(); setInterval(tick, 30000);
+
+  function showToast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 1800);
+  }
+
+  function resetForm(){
+    document.getElementById('inspectedBy').value = '';
+    document.getElementById('driver').value = '';
+    document.getElementById('parking').value = '';
+    document.getElementById('remarks').value = '';
+    document.getElementById('plateOther').value = '';
+    document.getElementById('plateOther').style.display = 'none';
+    document.getElementById('agency').value = '';
+    document.getElementById('agencyOther').value = '';
+    document.getElementById('agencyOther').style.display = 'none';
+    rebuildPlateOptions();
+    state.inspection = {};
+    state.tools = {};
+    buildInspectionList();
+    buildToolsList();
+    updateOdometer();
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if(confirm('Clear the current checklist?')) resetForm();
+  });
+
+  document.getElementById('emailIssueBtn').addEventListener('click', function(){
+    var payload = buildIssueEmailPayload(
+      getPlateValue(),
+      document.getElementById('inspectedBy').value.trim(),
+      document.getElementById('driver').value.trim(),
+      document.getElementById('parking').value,
+      state.inspection,
+      document.getElementById('remarks').value.trim(),
+      new Date()
+    );
+    if(!payload){ showToast('No critical NOT OK items flagged'); return; }
+    openIssueEmail(payload);
+    showToast('Opening email draft…');
+  });
+
+  // ---------- SAVE ----------
+  document.getElementById('saveBtn').addEventListener('click', async function(){
+    var plate = getPlateValue();
+    var parking = document.getElementById('parking').value;
+
+    if(!parking){ showToast('Select parking location'); document.getElementById('parking').focus(); return; }
+    if(!plate){ showToast('Select or enter truck plate no.'); document.getElementById('plate').focus(); return; }
+
+    var unchecked = INSPECTION_ITEMS.filter(function(n){ return !state.inspection[n].status; });
+    if(unchecked.length){
+      if(!confirm(unchecked.length + ' item(s) not marked yet. Save anyway?')) return;
+    }
+
+    var missingReasons = INSPECTION_ITEMS.filter(function(n){
+      var it = state.inspection[n];
+      return it.status === 'BAD' && !(it.reason && it.reason.trim());
+    });
+    if(missingReasons.length){
+      showToast('Reason required: ' + missingReasons[0] + (missingReasons.length>1 ? ' (+'+(missingReasons.length-1)+' more)' : ''));
+      return;
+    }
+
+    var missingPhotos = INSPECTION_ITEMS.filter(function(n){
+      var it = state.inspection[n];
+      var need = requiredPhotoKeys(n, it.status);
+      return need.some(function(k){ return !it.photos[k]; });
+    });
+    if(missingPhotos.length){
+      showToast('Photo required: ' + missingPhotos[0] + (missingPhotos.length>1 ? ' (+'+(missingPhotos.length-1)+' more)' : ''));
+      return;
+    }
+
+    var entry = {
+      id: Date.now(),
+      dateISO: new Date().toISOString(),
+      plate: plate,
+      inspectedBy: document.getElementById('inspectedBy').value.trim(),
+      driver: document.getElementById('driver').value.trim(),
+      agency: getAgencyValue(),
+      parking: parking,
+      inspection: JSON.parse(JSON.stringify(state.inspection)),
+      tools: JSON.parse(JSON.stringify(state.tools)),
+      remarks: document.getElementById('remarks').value.trim()
+    };
+
+    var entryJson = JSON.stringify(entry);
+    if(entryJson.length > 4500000){
+      var approxMB = (entryJson.length / 1024 / 1024).toFixed(1);
+      showToast('Photos too large (~' + approxMB + 'MB). Remove a photo and retry.');
+      return;
+    }
+
+    var issuePayload = buildIssueEmailPayload(
+      entry.plate, entry.inspectedBy, entry.driver, entry.parking, entry.inspection, entry.remarks, new Date(entry.dateISO)
+    );
+
+    try{
+      var res = await storageAPI.set('checklist:' + entry.id, entryJson, false);
+      if(!res){ showToast('Save failed, try again'); return; }
+      if(issuePayload){
+        openIssueEmail(issuePayload);
+        showToast((usingFallbackStorage ? 'Saved (this tab only)' : 'Checklist saved') + ' — issue email opened');
+      } else {
+        showToast(usingFallbackStorage ? 'Saved (this tab only)' : 'Checklist saved ✓');
+      }
+      resetForm();
+      loadHistory();
+    }catch(e){
+      console.error(e);
+      var msg = (e && e.message) ? String(e.message) : 'unknown error';
+      showToast('Save failed: ' + msg.slice(0, 70));
+    }
+  });
+
+  // ---------- LOGIN ----------
+  // This is a lightweight UI gate, not real security: everything here runs in
+  // the browser, so anyone with dev tools could bypass it. It's meant to keep
+  // casual drivers from wandering into the roster, not to protect sensitive data.
+  // Change ADMIN_PASSWORD to whatever you'd like admins to use.
+  var ADMIN_PASSWORD = 'admin123';
+  var isAdmin = false;
+
+  function showLoginOverlay(){
+    document.getElementById('loginOverlay').style.display = 'flex';
+    document.getElementById('loginChoice').style.display = 'block';
+    document.getElementById('loginAdminForm').style.display = 'none';
+    document.getElementById('loginError').style.display = 'none';
+    document.getElementById('adminPasswordInput').value = '';
+  }
+
+  function completeLogin(admin){
+    isAdmin = admin;
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.querySelector('.tab[data-tab="roster"]').style.display = admin ? '' : 'none';
+    document.getElementById('roleIndicator').textContent = (admin ? 'ADMIN' : 'DRIVER') + ' · Log Out';
+    if(!admin && document.getElementById('view-roster').classList.contains('active')){
+      document.querySelector('.tab[data-tab="checklist"]').click();
+    }
+  }
+
+  document.getElementById('loginDriverBtn').addEventListener('click', function(){
+    completeLogin(false);
+  });
+
+  document.getElementById('loginAdminBtn').addEventListener('click', function(){
+    document.getElementById('loginChoice').style.display = 'none';
+    document.getElementById('loginAdminForm').style.display = 'block';
+    document.getElementById('adminPasswordInput').focus();
+  });
+
+  document.getElementById('adminBackBtn').addEventListener('click', function(){
+    document.getElementById('loginAdminForm').style.display = 'none';
+    document.getElementById('loginChoice').style.display = 'block';
+  });
+
+  function attemptAdminLogin(){
+    var val = document.getElementById('adminPasswordInput').value;
+    if(val === ADMIN_PASSWORD){
+      completeLogin(true);
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+      document.getElementById('adminPasswordInput').value = '';
+      document.getElementById('adminPasswordInput').focus();
+    }
+  }
+  document.getElementById('adminSubmitBtn').addEventListener('click', attemptAdminLogin);
+  document.getElementById('adminPasswordInput').addEventListener('keydown', function(e){
+    if(e.key === 'Enter') attemptAdminLogin();
+  });
+
+  document.getElementById('roleIndicator').addEventListener('click', function(){
+    showLoginOverlay();
+  });
+
+  // ---------- TABS ----------
+  document.querySelectorAll('.tab').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      if(tab.getAttribute('data-tab') === 'roster' && !isAdmin){
+        showToast('Admin access required');
+        return;
+      }
+      document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+      document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active');});
+      tab.classList.add('active');
+      document.getElementById('view-' + tab.getAttribute('data-tab')).classList.add('active');
+      if(tab.getAttribute('data-tab') === 'history') loadHistory();
+      if(tab.getAttribute('data-tab') === 'roster'){ loadRosterList(); loadAgencyList(); }
+    });
+  });
+
+  // ---------- HISTORY ----------
+  async function loadHistory(){
+    var list = document.getElementById('historyList');
+    list.innerHTML = '<div class="empty-state">Loading...</div>';
+    try{
+      var keysRes = await storageAPI.list('checklist:', false);
+      var keys = (keysRes && keysRes.keys) ? keysRes.keys : [];
+      if(!keys.length){
+        list.innerHTML = '<div class="empty-state">No saved checklists yet.<br>Submit one to see it here.</div>';
+        return;
+      }
+      var entries = [];
+      for(var i=0;i<keys.length;i++){
+        try{
+          var r = await storageAPI.get(keys[i], false);
+          if(r && r.value) entries.push(JSON.parse(r.value));
+        }catch(e){}
+      }
+      entries.sort(function(a,b){ return b.id - a.id; });
+
+      list.innerHTML = '';
+      entries.forEach(function(entry){
+        var flagged = Object.values(entry.inspection).filter(function(x){return x.status==='BAD';}).length;
+        var d = new Date(entry.dateISO);
+        var dateStr = d.toLocaleDateString('en-US',{month:'short', day:'2-digit', year:'numeric'}) + ' • ' + d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+
+        var card = document.createElement('div');
+        card.className = 'history-card';
+        card.innerHTML =
+          '<div class="history-meta">'+
+            '<div class="history-plate">'+ (entry.plate || 'NO PLATE') +'</div>'+
+            '<div class="history-sub">'+ dateStr +' • '+ entry.parking +'</div>'+
+          '</div>'+
+          '<div class="history-badge '+(flagged? 'flag':'clean')+'">'+(flagged? flagged+' FLAG' : 'CLEAN')+'</div>'+
+          '<button class="history-del" data-id="'+entry.id+'">✕</button>';
+
+        card.addEventListener('click', function(ev){
+          if(ev.target.classList.contains('history-del')) return;
+          showDetail(entry);
+        });
+        card.querySelector('.history-del').addEventListener('click', async function(ev){
+          ev.stopPropagation();
+          if(!confirm('Delete this checklist?')) return;
+          await storageAPI.delete('checklist:' + entry.id, false);
+          loadHistory();
+        });
+
+        list.appendChild(card);
+      });
+    }catch(e){
+      list.innerHTML = '<div class="empty-state">Could not load history.</div>';
+      console.error(e);
+    }
+  }
+
+  // ---------- ROSTER ----------
+  // Roster is shared storage: every user of this app sees the same truck list.
+  var rosterCache = {}; // normalized plate -> parking
+  var rosterEditKey = null; // set while editing an existing entry
+
+  function normalizePlate(p){ return String(p||'').trim().toUpperCase().replace(/\s+/g,' '); }
+  function rosterKeyFor(plate){ return 'roster:' + normalizePlate(plate); }
+  function matchParking(input){
+    var norm = String(input||'').trim().toLowerCase();
+    for(var i=0;i<PARKING_LOCATIONS.length;i++){
+      if(PARKING_LOCATIONS[i].toLowerCase() === norm) return PARKING_LOCATIONS[i];
+    }
+    return null;
+  }
+
+  function populateParkingSelect(sel){
+    sel.innerHTML = '<option value="">Select parking</option>' +
+      PARKING_LOCATIONS.map(function(p){ return '<option value="'+p+'">'+p+'</option>'; }).join('');
+  }
+  populateParkingSelect(document.getElementById('rosterParkingInput'));
+
+  // Rebuilds the Truck Plate No. dropdown to only show trucks whose roster
+  // parking matches the currently selected Parking Location.
+  function rebuildPlateOptions(){
+    var sel = document.getElementById('plate');
+    var parking = document.getElementById('parking').value;
+    var otherInput = document.getElementById('plateOther');
+
+    if(!parking){
+      sel.disabled = true;
+      sel.innerHTML = '<option value="">Select parking location first</option>';
+      otherInput.style.display = 'none';
+      otherInput.value = '';
+      return;
+    }
+
+    var plates = Object.keys(rosterCache).filter(function(p){
+      return rosterCache[p] === parking;
+    }).sort();
+
+    var options = '<option value="">Select truck plate</option>' +
+      plates.map(function(p){ return '<option value="'+escapeHtml(p)+'">'+escapeHtml(p)+'</option>'; }).join('') +
+      '<option value="__other__">Other (not in roster)</option>';
+
+    sel.disabled = false;
+    sel.innerHTML = options;
+    otherInput.style.display = 'none';
+    otherInput.value = '';
+  }
+
+  // Returns the plate value the form should use, whichever mode is active.
+  function getPlateValue(){
+    var sel = document.getElementById('plate');
+    if(sel.value === '__other__'){
+      return document.getElementById('plateOther').value.trim();
+    }
+    return sel.value.trim();
+  }
+
+  document.getElementById('parking').addEventListener('change', rebuildPlateOptions);
+
+  document.getElementById('plate').addEventListener('change', function(){
+    var otherInput = document.getElementById('plateOther');
+    if(this.value === '__other__'){
+      otherInput.style.display = 'block';
+      otherInput.focus();
+    } else {
+      otherInput.style.display = 'none';
+      otherInput.value = '';
+    }
+  });
+
+  // Loads the full roster into memory (used for the plate dropdown).
+  // Called at startup and after any add/edit/delete/import.
+  async function refreshRosterCache(){
+    try{
+      var keysRes = await storageAPI.list('roster:', true);
+      var keys = (keysRes && keysRes.keys) ? keysRes.keys : [];
+      var cache = {};
+      for(var i=0;i<keys.length;i++){
+        try{
+          var r = await storageAPI.get(keys[i], true);
+          if(r && r.value){
+            var entry = JSON.parse(r.value);
+            cache[normalizePlate(entry.plate)] = entry.parking;
+          }
+        }catch(e){}
+      }
+      rosterCache = cache;
+      rebuildPlateOptions();
+    }catch(e){
+      console.error('roster cache load failed', e);
+    }
+  }
+
+  function resetRosterForm(){
+    rosterEditKey = null;
+    document.getElementById('rosterFormTitle').textContent = 'Add Truck';
+    document.getElementById('rosterSaveBtn').textContent = 'Add To Roster';
+    document.getElementById('rosterCancelBtn').style.display = 'none';
+    document.getElementById('rosterPlateInput').value = '';
+    document.getElementById('rosterParkingInput').value = '';
+  }
+
+  function startEditRoster(plate, parking, key){
+    rosterEditKey = key;
+    document.getElementById('rosterFormTitle').textContent = 'Edit Truck';
+    document.getElementById('rosterSaveBtn').textContent = 'Update Truck';
+    document.getElementById('rosterCancelBtn').style.display = 'block';
+    document.getElementById('rosterPlateInput').value = plate;
+    document.getElementById('rosterParkingInput').value = parking;
+    document.getElementById('rosterPlateInput').focus();
+  }
+
+  document.getElementById('rosterCancelBtn').addEventListener('click', resetRosterForm);
+
+  document.getElementById('rosterSaveBtn').addEventListener('click', async function(){
+    var plate = document.getElementById('rosterPlateInput').value.trim();
+    var parking = document.getElementById('rosterParkingInput').value;
+    if(!plate){ showToast('Enter a truck plate no.'); return; }
+    if(!parking){ showToast('Select a parking location'); return; }
+
+    var newKey = rosterKeyFor(plate);
+    try{
+      // If editing and the plate itself changed, move the entry to the new key.
+      if(rosterEditKey && rosterEditKey !== newKey){
+        await storageAPI.delete(rosterEditKey, true);
+      }
+      await storageAPI.set(newKey, JSON.stringify({plate: normalizePlate(plate), parking: parking}), true);
+      showToast(rosterEditKey ? 'Truck updated' : 'Truck added to roster');
+      resetRosterForm();
+      await refreshRosterCache();
+      loadRosterList();
+    }catch(e){
+      console.error(e);
+      showToast('Save failed, try again');
+    }
+  });
+
+  document.getElementById('rosterFileInput').addEventListener('change', function(ev){
+    var file = ev.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      document.getElementById('rosterBulkInput').value = String(reader.result || '');
+      showToast('File loaded — review, then tap Import');
+    };
+    reader.onerror = function(){ showToast('Could not read file'); };
+    reader.readAsText(file);
+    ev.target.value = '';
+  });
+
+  document.getElementById('rosterImportBtn').addEventListener('click', async function(){
+    var raw = document.getElementById('rosterBulkInput').value;
+    var lines = raw.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);
+    if(!lines.length){ showToast('Paste or load some rows first'); return; }
+
+    var imported = 0, skipped = 0, skippedLines = [];
+    for(var i=0;i<lines.length;i++){
+      var parts = lines[i].split(/[,\t]/).map(function(s){return s.trim();});
+      var plate = parts[0];
+      var parkingRaw = parts.slice(1).join(' ').trim();
+      var parking = matchParking(parkingRaw);
+      if(!plate || !parking){
+        skipped++;
+        skippedLines.push(lines[i]);
+        continue;
+      }
+      try{
+        await storageAPI.set(rosterKeyFor(plate), JSON.stringify({plate: normalizePlate(plate), parking: parking}), true);
+        imported++;
+      }catch(e){
+        skipped++;
+        skippedLines.push(lines[i]);
+      }
+    }
+
+    await refreshRosterCache();
+    loadRosterList();
+    document.getElementById('rosterBulkInput').value = skippedLines.join('\n');
+    showToast(imported + ' imported' + (skipped ? ', ' + skipped + ' skipped (bad plate/parking)' : ''));
+  });
+
+  async function loadRosterList(){
+    var list = document.getElementById('rosterList');
+    var countEl = document.getElementById('rosterCount');
+    list.innerHTML = '<div class="empty-state">Loading...</div>';
+    try{
+      var keysRes = await storageAPI.list('roster:', true);
+      var keys = (keysRes && keysRes.keys) ? keysRes.keys : [];
+      if(!keys.length){
+        countEl.textContent = '0 trucks';
+        list.innerHTML = '<div class="empty-state">No trucks in the roster yet.<br>Add one above or bulk upload.</div>';
+        return;
+      }
+      var entries = [];
+      for(var i=0;i<keys.length;i++){
+        try{
+          var r = await storageAPI.get(keys[i], true);
+          if(r && r.value) entries.push({key: keys[i], data: JSON.parse(r.value)});
+        }catch(e){}
+      }
+      entries.sort(function(a,b){ return a.data.plate.localeCompare(b.data.plate); });
+      countEl.textContent = entries.length + ' truck' + (entries.length===1 ? '' : 's');
+
+      list.innerHTML = '';
+      entries.forEach(function(entry){
+        var card = document.createElement('div');
+        card.className = 'history-card';
+        card.innerHTML =
+          '<div class="history-meta">'+
+            '<div class="history-plate">'+ escapeHtml(entry.data.plate) +'</div>'+
+            '<div class="history-sub">'+ escapeHtml(entry.data.parking) +'</div>'+
+          '</div>'+
+          '<div class="roster-actions">'+
+            '<button class="roster-edit" data-key="'+entry.key+'">✎</button>'+
+            '<button class="history-del" data-key="'+entry.key+'">✕</button>'+
+          '</div>';
+
+        card.querySelector('.roster-edit').addEventListener('click', function(){
+          startEditRoster(entry.data.plate, entry.data.parking, entry.key);
+        });
+        card.querySelector('.history-del').addEventListener('click', async function(){
+          if(!confirm('Remove ' + entry.data.plate + ' from the roster?')) return;
+          await storageAPI.delete(entry.key, true);
+          await refreshRosterCache();
+          loadRosterList();
+        });
+
+        list.appendChild(card);
+      });
+    }catch(e){
+      list.innerHTML = '<div class="empty-state">Could not load roster.</div>';
+      console.error(e);
+    }
+  }
+
+  // ---------- AGENCY ROSTER ----------
+  // Agencies are also shared storage, managed by admins the same way as the truck roster.
+  var agencyCache = []; // list of agency names
+  var agencyEditKey = null;
+
+  function normalizeAgency(a){ return String(a||'').trim(); }
+  function agencyKeyFor(name){ return 'agency:' + normalizeAgency(name).toUpperCase(); }
+
+  // Rebuilds the checklist's Agency dropdown from the cached agency roster.
+  function rebuildAgencyOptions(){
+    var sel = document.getElementById('agency');
+    var current = sel.value;
+    var options = '<option value="">Select agency</option>' +
+      agencyCache.slice().sort().map(function(a){ return '<option value="'+escapeHtml(a)+'">'+escapeHtml(a)+'</option>'; }).join('') +
+      '<option value="__other__">Other (not in roster)</option>';
+    sel.innerHTML = options;
+    if(agencyCache.indexOf(current) !== -1 || current === '__other__') sel.value = current;
+  }
+
+  // Returns the agency value the form should use, whichever mode is active.
+  function getAgencyValue(){
+    var sel = document.getElementById('agency');
+    if(sel.value === '__other__'){
+      return document.getElementById('agencyOther').value.trim();
+    }
+    return sel.value.trim();
+  }
+
+  document.getElementById('agency').addEventListener('change', function(){
+    var otherInput = document.getElementById('agencyOther');
+    if(this.value === '__other__'){
+      otherInput.style.display = 'block';
+      otherInput.focus();
+    } else {
+      otherInput.style.display = 'none';
+      otherInput.value = '';
+    }
+  });
+
+  // Loads the full agency roster into memory (used for the checklist dropdown).
+  // Called at startup and after any add/edit/delete/import.
+  async function refreshAgencyCache(){
+    try{
+      var keysRes = await storageAPI.list('agency:', true);
+      var keys = (keysRes && keysRes.keys) ? keysRes.keys : [];
+      var names = [];
+      for(var i=0;i<keys.length;i++){
+        try{
+          var r = await storageAPI.get(keys[i], true);
+          if(r && r.value){
+            var entry = JSON.parse(r.value);
+            names.push(entry.name);
+          }
+        }catch(e){}
+      }
+      agencyCache = names;
+      rebuildAgencyOptions();
+    }catch(e){
+      console.error('agency cache load failed', e);
+    }
+  }
+
+  function resetAgencyForm(){
+    agencyEditKey = null;
+    document.getElementById('agencyFormTitle').textContent = 'Add Agency';
+    document.getElementById('agencyRosterSaveBtn').textContent = 'Add Agency';
+    document.getElementById('agencyRosterCancelBtn').style.display = 'none';
+    document.getElementById('agencyRosterInput').value = '';
+  }
+
+  function startEditAgency(name, key){
+    agencyEditKey = key;
+    document.getElementById('agencyFormTitle').textContent = 'Edit Agency';
+    document.getElementById('agencyRosterSaveBtn').textContent = 'Update Agency';
+    document.getElementById('agencyRosterCancelBtn').style.display = 'block';
+    document.getElementById('agencyRosterInput').value = name;
+    document.getElementById('agencyRosterInput').focus();
+  }
+
+  document.getElementById('agencyRosterCancelBtn').addEventListener('click', resetAgencyForm);
+
+  document.getElementById('agencyRosterSaveBtn').addEventListener('click', async function(){
+    var name = document.getElementById('agencyRosterInput').value.trim();
+    if(!name){ showToast('Enter an agency name'); return; }
+
+    var newKey = agencyKeyFor(name);
+    try{
+      if(agencyEditKey && agencyEditKey !== newKey){
+        await storageAPI.delete(agencyEditKey, true);
+      }
+      await storageAPI.set(newKey, JSON.stringify({name: normalizeAgency(name)}), true);
+      showToast(agencyEditKey ? 'Agency updated' : 'Agency added to roster');
+      resetAgencyForm();
+      await refreshAgencyCache();
+      loadAgencyList();
+    }catch(e){
+      console.error(e);
+      showToast('Save failed, try again');
+    }
+  });
+
+  document.getElementById('agencyFileInput').addEventListener('change', function(ev){
+    var file = ev.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      document.getElementById('agencyBulkInput').value = String(reader.result || '');
+      showToast('File loaded — review, then tap Import');
+    };
+    reader.onerror = function(){ showToast('Could not read file'); };
+    reader.readAsText(file);
+    ev.target.value = '';
+  });
+
+  document.getElementById('agencyImportBtn').addEventListener('click', async function(){
+    var raw = document.getElementById('agencyBulkInput').value;
+    var lines = raw.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);
+    if(!lines.length){ showToast('Paste or load some rows first'); return; }
+
+    var imported = 0, skipped = 0, skippedLines = [];
+    for(var i=0;i<lines.length;i++){
+      var name = lines[i].split(/[,\t]/)[0].trim();
+      if(!name){ skipped++; skippedLines.push(lines[i]); continue; }
+      try{
+        await storageAPI.set(agencyKeyFor(name), JSON.stringify({name: normalizeAgency(name)}), true);
+        imported++;
+      }catch(e){
+        skipped++;
+        skippedLines.push(lines[i]);
+      }
+    }
+
+    await refreshAgencyCache();
+    loadAgencyList();
+    document.getElementById('agencyBulkInput').value = skippedLines.join('\n');
+    showToast(imported + ' imported' + (skipped ? ', ' + skipped + ' skipped' : ''));
+  });
+
+  async function loadAgencyList(){
+    var list = document.getElementById('agencyList');
+    var countEl = document.getElementById('agencyCount');
+    list.innerHTML = '<div class="empty-state">Loading...</div>';
+    try{
+      var keysRes = await storageAPI.list('agency:', true);
+      var keys = (keysRes && keysRes.keys) ? keysRes.keys : [];
+      if(!keys.length){
+        countEl.textContent = '0 agencies';
+        list.innerHTML = '<div class="empty-state">No agencies in the roster yet.<br>Add one above or bulk upload.</div>';
+        return;
+      }
+      var entries = [];
+      for(var i=0;i<keys.length;i++){
+        try{
+          var r = await storageAPI.get(keys[i], true);
+          if(r && r.value) entries.push({key: keys[i], data: JSON.parse(r.value)});
+        }catch(e){}
+      }
+      entries.sort(function(a,b){ return a.data.name.localeCompare(b.data.name); });
+      countEl.textContent = entries.length + ' agenc' + (entries.length===1 ? 'y' : 'ies');
+
+      list.innerHTML = '';
+      entries.forEach(function(entry){
+        var card = document.createElement('div');
+        card.className = 'history-card';
+        card.innerHTML =
+          '<div class="history-meta">'+
+            '<div class="history-plate">'+ escapeHtml(entry.data.name) +'</div>'+
+          '</div>'+
+          '<div class="roster-actions">'+
+            '<button class="roster-edit" data-key="'+entry.key+'">✎</button>'+
+            '<button class="history-del" data-key="'+entry.key+'">✕</button>'+
+          '</div>';
+
+        card.querySelector('.roster-edit').addEventListener('click', function(){
+          startEditAgency(entry.data.name, entry.key);
+        });
+        card.querySelector('.history-del').addEventListener('click', async function(){
+          if(!confirm('Remove ' + entry.data.name + ' from the roster?')) return;
+          await storageAPI.delete(entry.key, true);
+          await refreshAgencyCache();
+          loadAgencyList();
+        });
+
+        list.appendChild(card);
+      });
+    }catch(e){
+      list.innerHTML = '<div class="empty-state">Could not load roster.</div>';
+      console.error(e);
+    }
+  }
+
+  function showDetail(entry){
+    var box = document.getElementById('detailBox');
+    var d = new Date(entry.dateISO);
+    var rows = INSPECTION_ITEMS.map(function(name){
+      var it = entry.inspection[name] || {status:null, brand:'', photos:{}};
+      var label = it.status || '—';
+      var cls = it.status || '';
+      var brandTxt = it.brand ? ' · ' + it.brand : '';
+      var line = '<div class="detail-line"><div class="k">'+name+brandTxt+'</div><div class="detail-status '+cls+'">'+label+'</div></div>';
+      if(it.status === 'BAD' && it.reason){
+        line += '<div style="font-size:12px; color:var(--bad); font-style:italic; padding:2px 0 4px;">Reason: '+escapeHtml(it.reason)+'</div>';
+      }
+      var photoKeys = Object.keys(it.photos || {});
+      if(photoKeys.length){
+        line += '<div style="display:flex; flex-wrap:wrap; gap:8px; padding:6px 0 10px;">';
+        photoKeys.forEach(function(k){
+          line += '<div style="flex:0 0 auto;"><img src="'+it.photos[k]+'" style="width:140px; border-radius:8px; border:1px solid var(--line); display:block;">'+
+            (photoKeys.length>1 ? '<div style="text-align:center; font-family:var(--mono); font-size:9px; color:var(--muted); margin-top:3px;">'+k+'</div>' : '')+
+            '</div>';
+        });
+        line += '</div>';
+      }
+      return line;
+    }).join('');
+
+    var toolsChecked = Object.keys(entry.tools).filter(function(k){return entry.tools[k];});
+    var toolsMissing = Object.keys(entry.tools).filter(function(k){return !entry.tools[k];});
+
+    box.innerHTML =
+      '<h3>'+ (entry.plate||'No Plate') +'</h3>'+
+      '<div class="detail-line"><div class="k">Date</div><div>'+d.toLocaleString()+'</div></div>'+
+      '<div class="detail-line"><div class="k">Inspected By</div><div>'+(entry.inspectedBy||'—')+'</div></div>'+
+      '<div class="detail-line"><div class="k">Driver</div><div>'+(entry.driver||'—')+'</div></div>'+
+      '<div class="detail-line"><div class="k">Agency</div><div>'+(entry.agency||'—')+'</div></div>'+
+      '<div class="detail-line"><div class="k">Parking</div><div>'+entry.parking+'</div></div>'+
+      '<h3 style="margin-top:20px;">Inspection</h3>'+ rows +
+      '<h3 style="margin-top:20px;">Tools Present</h3>'+
+      '<div class="detail-line"><div class="k">Checked</div><div style="text-align:right; max-width:60%;">'+(toolsChecked.join(', ')||'None')+'</div></div>'+
+      '<div class="detail-line"><div class="k">Missing</div><div style="text-align:right; max-width:60%; color:var(--bad);">'+(toolsMissing.join(', ')||'None')+'</div></div>'+
+      (entry.remarks ? '<h3 style="margin-top:20px;">Remarks</h3><div style="font-size:13px; line-height:1.5; color:var(--text);">'+entry.remarks+'</div>' : '');
+
+    document.getElementById('detailOverlay').classList.add('show');
+  }
+
+  document.getElementById('detailClose').addEventListener('click', function(){
+    document.getElementById('detailOverlay').classList.remove('show');
+  });
+
+  // ---------- QR SCAN (Inspected By) ----------
+  // Uses the device camera + jsQR to read a QR code (e.g. an inspector's ID
+  // badge) and drop the decoded text straight into the Inspected By field.
+  // Falls back to manual typing if the camera isn't available or permission
+  // is denied — this needs HTTPS (or localhost) and browser camera access.
+  var qrStreamHandle = null;
+  var qrScanRAF = null;
+
+  function stopQRScanner(){
+    if(qrScanRAF){ cancelAnimationFrame(qrScanRAF); qrScanRAF = null; }
+    if(qrStreamHandle){
+      qrStreamHandle.getTracks().forEach(function(track){ track.stop(); });
+      qrStreamHandle = null;
+    }
+    document.getElementById('qrOverlay').classList.remove('show');
+  }
+
+  function scanQRFrame(video, canvas, ctx){
+    if(!qrStreamHandle) return; // scanner was stopped
+    if(video.readyState === video.HAVE_ENOUGH_DATA){
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var code = (typeof jsQR === 'function') ? jsQR(imageData.data, imageData.width, imageData.height) : null;
+      if(code && code.data){
+        document.getElementById('inspectedBy').value = code.data;
+        showToast('Scanned: ' + code.data);
+        stopQRScanner();
+        return;
+      }
+    }
+    qrScanRAF = requestAnimationFrame(function(){ scanQRFrame(video, canvas, ctx); });
+  }
+
+  async function openQRScanner(){
+    var overlay = document.getElementById('qrOverlay');
+    var video = document.getElementById('qrVideo');
+    var status = document.getElementById('qrStatus');
+    var canvas = document.getElementById('qrCanvas');
+    var ctx = canvas.getContext('2d', {willReadFrequently: true});
+
+    overlay.classList.add('show');
+    status.textContent = 'Requesting camera access…';
+
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      status.textContent = 'Camera not available on this device/browser. Type the name instead.';
+      return;
+    }
+    if(typeof jsQR !== 'function'){
+      status.textContent = 'QR scanner failed to load (no internet?). Type the name instead.';
+      return;
+    }
+
+    try{
+      qrStreamHandle = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = qrStreamHandle;
+      await video.play();
+      status.textContent = 'Hold the QR code inside the frame';
+      scanQRFrame(video, canvas, ctx);
+    }catch(e){
+      console.error('camera access failed', e);
+      status.textContent = 'Camera access denied or unavailable. Type the name instead.';
+    }
+  }
+
+  document.getElementById('scanQRBtn').addEventListener('click', openQRScanner);
+  document.getElementById('qrCloseBtn').addEventListener('click', stopQRScanner);
+  document.getElementById('qrManualToggle').addEventListener('click', function(){
+    stopQRScanner();
+    document.getElementById('inspectedBy').focus();
+  });
+
+  // ---------- INIT ----------
+  buildInspectionList();
+  buildToolsList();
+  updateOdometer();
+  refreshRosterCache();
+  refreshAgencyCache();
+  showLoginOverlay();
+  if(usingFallbackStorage){
+    setTimeout(function(){ showToast('Local-only mode: history clears when tab closes'); }, 600);
+  }
+
+})();
+</script>
+
+</body>
+</html>
